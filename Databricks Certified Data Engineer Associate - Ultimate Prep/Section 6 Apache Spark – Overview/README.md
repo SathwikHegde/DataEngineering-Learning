@@ -1,60 +1,60 @@
 
 Section 6: Distributed Architecture & Pipeline Staging Topologies in Apache Spark
 
-This section covers the core architecture and staging patterns needed to build production data pipelines in an enterprise Lakehouse. It explains how Apache Spark's distributed compute engine connects to cloud object storage while enforcing centralized governance and metadata management through Unity Catalog.
-Check your course dashboard for the lesson timeline and video materials.
+This module outlines the foundational architecture and data staging patterns required to deploy production pipelines in an enterprise Lakehouse. It demonstrates how Apache Spark’s distributed processing engine integrates with cloud object storage while maintaining centralized security and metadata governance through Unity Catalog.
+Refer to your course dashboard for the complete lesson schedule and video materials.
 
 Section Overview
 
 • Total Duration: 36 minutes
 • Total Lessons: 4
-• Core Focus: Distributed execution basics, multi-hop Medallion architecture, decoupled cloud storage, and Unity Catalog setup.
+• Core Topics: Distributed execution mechanics, multi-hop Medallion architecture, decoupled cloud storage, and Unity Catalog integration.
 
 Curriculum Breakdown
 
 
 31. Distributed ETL Mechanics & Lifecycle Optimization (3 min)
 
-• Driver-Worker Architecture: Apache Spark uses a Driver node to coordinate tasks across multiple Worker (executor) nodes, running transformations in parallel across distributed memory and CPUs.
-• The Distributed ETL Lifecycle:
-	• Extract (Ingestion): Reads structured and semi-structured files (JSON, Parquet, CSV, ORC), connects to relational databases via JDBC, or ingests real-time streams with Spark Structured Streaming.
-	• Transform (Processing): Builds lazy-evaluated DAG transformations through the DataFrame API. The Catalyst Optimizer refines the execution plan, while Project Tungsten compiles operations into fast bytecode to reduce JVM garbage collection overhead.
-	• Load (Persistence): Saves reliable, column-oriented Delta Lake tables back to cloud object storage for downstream analytics.
+• Driver-Worker Execution Model: Apache Spark uses a central Driver node to orchestrate tasks across multiple Worker (executor) nodes, running data transformations in parallel across distributed memory and CPU cores.
+• The Distributed ETL Pipeline:
+	• Extract (Ingestion): Reads structured and semi-structured files (JSON, Parquet, CSV, ORC), queries relational databases via JDBC, and ingests live data streams using Spark Structured Streaming.
+	• Transform (Processing): Constructs lazy-evaluated DAG transformations via the DataFrame API. The Catalyst Optimizer refines the logical execution plan, while Project Tungsten compiles operations into efficient bytecode to minimize JVM garbage collection overhead.
+	• Load (Persistence): Writes transactional, column-oriented Delta Lake tables back to cloud object storage for downstream analytics.
 
 32. Multi-Hop Medallion Lifecycle Design (5 min)
 
-• Medallion Data Architecture: Organizes and refines data step-by-step across three logical quality tiers:
-	1. Bronze Layer (Raw Ingestion): Stores raw, unmodified data as an append-only history, preserving source fidelity and full audit trails without strict schema blocking.
-	2. Silver Layer (Cleaned & Conformed): Standardizes data types, removes duplicates, enforces null checks, and flattens nested fields into clean, relational tables.
-	3. Gold Layer (Business-Ready Aggregates): Builds summarized metrics, fact and dimension tables, and star schemas optimized for fast BI reporting and machine learning models.
+• Medallion Data Architecture: Progressively structures, validates, and refines data across three logical quality tiers:
+	1. Bronze Layer (Raw Ingestion): Captures raw, unmodified source data as an append-only history, preserving source fidelity and full audit trails without rigid schema blocking.
+	2. Silver Layer (Cleaned & Conformed): Standardizes data types, deduplicates records, enforces null constraints, and flattens nested structures into clean relational tables.
+	3. Gold Layer (Business-Ready Aggregates): Materializes business-level metrics, fact and dimension tables, and star schemas tuned for fast BI dashboards and machine learning workloads.
 
 33. Decoupled Data Lake Infrastructure & Authentication (11 min)
 
-• Separating Storage from Compute: Keeps persistent data safely inside cloud object storage (Azure Data Lake Storage Gen2, AWS S3, or Google Cloud Storage) so compute clusters can be scaled or terminated independently.
-• Secure Service Authentication: Uses OAuth 2.0 apps, Azure Entra ID Service Principals, or cloud IAM roles to manage read/write access—avoiding hardcoded passwords or root keys inside notebooks.
-• Spark Storage Configurations: Passes filesystem driver settings and authentication tokens directly into cluster-level Spark properties (for example, configuring spark.hadoop.fs.azure.account.auth.type along with your OAuth endpoints).
+• Decoupling Storage from Compute: Stores persistent datasets inside cloud object storage (Azure Data Lake Storage Gen2, AWS S3, or Google Cloud Storage) so compute clusters can be resized or terminated independently without losing data.
+• Secure Service Authentication: Relies on OAuth 2.0 applications, Azure Entra ID Service Principals, or cloud IAM roles to manage read/write permissions—eliminating hardcoded passwords or root keys inside code.
+• Spark Storage Properties: Injects filesystem driver parameters and authentication credentials directly into cluster-level Spark configurations (such as setting spark.hadoop.fs.azure.account.auth.type alongside OAuth endpoints).
 
 34. Enterprise Governance & Unity Catalog Integration (17 min)
 
-• Metastore Binding: Connects workspaces to a central Unity Catalog metastore to enforce consistent permissions, automatic data lineage, and managed storage credentials.
-• Three-Level Namespace: Organizes all data assets under a standard three-tier hierarchy: Catalog > Schema (Database) > Table / View / Volume.
-• Cluster Security Modes: Enforces isolation on compute clusters. To use Unity Catalog features—including row-level security, column masking, and automated lineage—clusters must run in Shared or Single User access mode. Legacy "No Isolation Shared" clusters cannot access governed data.
+• Metastore Attachment: Binds workspaces to a centralized Unity Catalog metastore to enforce unified permissions, automated data lineage, and managed storage credentials.
+• Three-Level Namespace: Organizes all data objects under a standardized three-tier hierarchy: Catalog > Schema (Database) > Table / View / Volume.
+• Compute Isolation Modes: Enforces strict security boundaries on clusters. Enabling Unity Catalog features—such as row-level security, column masking, and end-to-end lineage—requires clusters running in Shared or Single User access mode. Legacy "No Isolation Shared" clusters cannot access governed assets.
 
 Core Platform Frameworks
 
 
 Platform Component	Role in the Lakehouse
-Apache Spark	Distributed, in-memory compute engine that coordinates and executes tasks across worker nodes.
-Cloud Data Lake	Scalable cloud object storage (ADLS Gen2, AWS S3, GCS) providing low-cost, durable physical storage.
-Unity Catalog	Centralized governance layer managing access permissions, audit logs, and cross-workspace metadata.
-Delta Lake	ACID-compliant storage layer adding transaction logs (_delta_log) and time travel on top of Parquet files.
+Apache Spark	Distributed, in-memory compute engine that coordinates and executes parallel tasks across worker nodes.
+Cloud Data Lake	Scalable cloud object storage (ADLS Gen2, AWS S3, GCS) serving as a durable, low-cost storage layer.
+Unity Catalog	Centralized governance plane managing access controls, audit logs, and cross-workspace metadata.
+Delta Lake	ACID-compliant storage layer providing transaction logs (_delta_log) and time travel over Parquet files.
 
 
 Technical Pre-Flight Checklist
 
-Before starting the hands-on labs, confirm that your environment meets these three requirements:
-1. Storage Access: Verify that your assigned service credentials have read, write, and delete permissions on the target cloud storage container.
-2. Metastore Connection: Confirm that your Databricks workspace is attached to a Unity Catalog metastore.
-3. Secret Management: Ensure API keys and database passwords are stored in Databricks Secret Scopes and retrieved with dbutils.secrets.get() instead of plain-text strings.
+Before starting the hands-on labs, verify that your workspace meets these three prerequisites:
+1. Storage Permissions: Confirm your service credentials have read, write, and delete access to the target cloud storage container.
+2. Metastore Binding: Verify that your Databricks workspace is linked to an active Unity Catalog metastore.
+3. Secret Encapsulation: Ensure API tokens and database credentials are stored in Databricks Secret Scopes and accessed via dbutils.secrets.get() rather than plain-text strings.
 ← Back to Section 5: Introduction to Unity Catalog | Next Section: Section 7: Apache Spark — Querying Data (SQL) →
-Would you like to adjust the tone (e.g., even shorter or more technical), or specify a cloud provider (AWS, Azure, or GCP) so I can add the exact storage configuration properties?
+Would you like to adjust the tone or length (e.g., an ultra-compact summary or deeper technical terminology), or specify a cloud provider (AWS, Azure, or GCP) so I can add the exact storage configuration parameters?
