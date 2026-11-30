@@ -1,33 +1,33 @@
 
 Section 15: Lakeflow Spark Declarative Pipelines (SDP) — Project
 
-This module provides a detailed implementation guide for Lakeflow Spark Declarative Pipelines (SDP), formally known as Delta Live Tables (DLT). This 160-minute curriculum focuses on building an enterprise-grade Medallion architecture, moving from multi-protocol ingestion to conformed Gold presentation layers while applying row-level data quality rules, Change Data Capture (CDC) syncing, and Unity Catalog data governance.
-Refer to the execution sequencing and topological dependencies in image_08e047.png.
+This hands-on project module walks through building a complete Lakeflow Spark Declarative Pipeline (SDP)—formerly known as Delta Live Tables (DLT). Across 160 minutes, you will implement an end-to-end Medallion architecture, moving from raw multi-source ingestion to clean Gold reporting tables while enforcing row-level data quality rules, Change Data Capture (CDC) syncing, and Unity Catalog governance.
+Check image_08e047.png for the full execution sequence and lesson dependency map.
 
 Section Overview
 
 • Total Duration: 2 Hours 40 Minutes
 • Total Modules: 14
-• Primary Focus: Building polyglot Medallion Directed Acyclic Graphs (DAGs) using declarative SQL and Python APIs, enforcing data validation rules, automating Slowly Changing Dimension (SCD Type 1 and Type 2) tracking via APPLY CHANGES INTO, and orchestrating multi-catalog schema deployments.
+• Core Focus: Building multi-language Medallion pipelines (DAGs) with declarative SQL and Python, enforcing data quality rules, automating Slowly Changing Dimensions (SCD Type 1 and Type 2) via APPLY CHANGES INTO, and publishing across multiple Unity Catalog schemas.
 
 Project Implementation Breakdown
 
 
-Module	Title	Duration	Language	Technical Scope
-104	Project Overview	2 min	—	System topology, schema contracts, and downstream latency SLAs.
-105	Cluster Configuration & Azure VM Quota	12 min	—	Sizing dedicated SDP compute runtimes, worker core allocations, and Azure VM quota limits.
-106	Project Environment Set-up	14 min	—	Cloud storage staging, seeding source payloads, and mounting stateful checkpoint paths.
-107	Intro to Streaming Tables	10 min	SQL	Declarative append-only ingestion using CREATE OR REFRESH STREAMING TABLE.
-108	Recent Changes to the UI	2 min	—	Pipeline DAG visualization, real-time compute telemetry, and event log auditing.
-109	Create CircuitBox Pipeline	25 min	—	Pipeline compilation, target schema binding, and topological DAG dependency resolution.
-110	Intro to SDP Expectations	19 min	SQL	Declarative data quality constraints via SQL (ALLOW, DROP, FAIL).
-111	Intro to Apply Changes	17 min	SQL	Declarative CDC ingestion and state reconciliation for SCD Type 1 architectures.
-112	Creating SDP Datasets	12 min	Python	Multi-language DAG extensions using the @dlt.table and @dlt.view decorators.
-113	Implementing SDP Expectations	11 min	Python	Programmatic data validation rules using @dlt.expect_* decorators.
-114	Implementing Slowly Changing Dimensions	10 min	Python	Historical lineage tracking via dlt.apply_changes() targeting SCD Type 2 topologies.
-115	Process Orders Data — Assignment	10 min	Polyglot	Independent execution of relational Silver-tier order normalization DAGs.
-116	Intro to Materialized Views	16 min	Polyglot	Incremental computation of aggregated Gold consumption layers using Materialized Views.
-117	Publish to Multiple Catalogs/Schemas	1 min	—	Multi-namespace deployments across development, staging, and production Unity Catalog environments.
+Module	Title	Duration	Language	Key Learning Scope
+104	Project Overview	2 min	—	System layout, schema contracts, and downstream latency goals.
+105	Cluster Configuration & Azure VM Quota	12 min	—	Sizing dedicated pipeline compute, configuring worker cores, and managing Azure VM quotas.
+106	Project Environment Set-up	14 min	—	Preparing cloud storage staging folders, seeding sample data, and configuring checkpoint paths.
+107	Intro to Streaming Tables	10 min	SQL	Building incremental, append-only ingestion tables with CREATE OR REFRESH STREAMING TABLE.
+108	Recent Changes to the UI	2 min	—	Exploring the pipeline DAG view, live compute metrics, and event log monitoring.
+109	Create CircuitBox Pipeline	25 min	—	Compiling pipelines, linking target schemas, and resolving table dependencies automatically.
+110	Intro to SDP Expectations	19 min	SQL	Enforcing data quality rules directly in SQL (ALLOW, DROP, FAIL).
+111	Intro to Apply Changes	17 min	SQL	Automating CDC ingestion and state updates for SCD Type 1 tables.
+112	Creating SDP Datasets	12 min	Python	Extending pipeline DAGs in Python using @dlt.table and @dlt.view decorators.
+113	Implementing SDP Expectations	11 min	Python	Adding programmatic data validation rules with @dlt.expect_* decorators.
+114	Implementing Slowly Changing Dimensions	10 min	Python	Tracking full historical row changes with dlt.apply_changes() for SCD Type 2 tables.
+115	Process Orders Data — Assignment	10 min	Polyglot	Hands-on exercise building Silver-tier order cleaning and normalization pipelines.
+116	Intro to Materialized Views	16 min	Polyglot	Incrementally computing Gold-tier business aggregations using Materialized Views.
+117	Publish to Multiple Catalogs/Schemas	1 min	—	Routing outputs across dev, staging, and production Unity Catalog namespaces.
 
 
 Core Architectural Implementation Concepts
@@ -35,25 +35,21 @@ Core Architectural Implementation Concepts
 
 1. Declarative Data Quality Enforcement (Expectations)
 
-Expectations integrate data quality validation checks directly into the execution DAG without modifying the underlying Spark Structured Streaming logical plan. Rules evaluate row-by-row against three distinct behaviors:
-• ON VIOLATION ALLOW (Audit & Retain): Records constraint violations inside the event telemetry log but allows the invalid rows to pass downstream for further audit.
-sql
+Expectations embed row-level data quality checks straight into your pipeline DAG without disrupting Spark Structured Streaming execution. Each rule applies one of three actions when invalid data appears:
+• ON VIOLATION ALLOW (Audit & Retain): Logs invalid rows to the pipeline event telemetry table while still allowing them to pass downstream for inspection.sql
 CONSTRAINT valid_timestamp EXPECT (event_timestamp <= current_timestamp()) ON VIOLATION ALLOW
 Use code with caution.
-• ON VIOLATION DROP (Filter & Discard): Drops invalid records before they are saved to the target Delta table, preventing downstream pollution.
-sql
+• ON VIOLATION DROP (Filter & Discard): Silently removes invalid rows before they are written to the target Delta table, keeping downstream tables clean.sql
 CONSTRAINT positive_price EXPECT (unit_price > 0) ON VIOLATION DROP
 Use code with caution.
-• ON VIOLATION FAIL (Abort Transaction): Halts the pipeline DAG immediately upon finding an invalid record, throwing a fatal runtime exception.
-sql
+• ON VIOLATION FAIL (Abort Transaction): Immediately halts the entire pipeline run when an invalid row is detected, raising a runtime exception.sql
 CONSTRAINT valid_id EXPECT (order_id IS NOT NULL) ON VIOLATION FAIL
 Use code with caution.
 
 2. Change Data Capture via APPLY CHANGES INTO
 
-The declarative APPLY CHANGES INTO engine simplifies manual MERGE INTO queries by automatically handling out-of-order records, late-arriving events, and schema synchronization:
-• SCD Type 1 (Latest State Overwrite): Retains only the current state by overwriting destination rows matching specified KEYS, sorted sequentially by a time vector column.
-sql
+The declarative APPLY CHANGES INTO engine replaces complex manual MERGE INTO scripts by automatically resolving out-of-order records, late events, and schema updates:
+• SCD Type 1 (Overwrite with Latest State): Keeps only the most recent version of each record by updating matching KEYS in chronological order based on a sequence column.sql
 APPLY CHANGES INTO live.dim_customers
 FROM stream(live.stage_customers)
 KEYS (customer_id)
@@ -61,8 +57,7 @@ APPLY AS DELETE WHEN operation = 'DELETE'
 SEQUENCE BY event_timestamp
 COLUMNS * EXCEPT (operation);
 Use code with caution.
-• SCD Type 2 (Historical Tracking): Retains a history of changes across records over time. It automatically tracks historical validity windows using __START_AT and __END_AT columns, closing the active current version with __END_AT = NULL.
-python
+• SCD Type 2 (Full Historical Tracking): Preserves every historical version of a record over time. It automatically manages validity windows with __START_AT and __END_AT columns, leaving the current active row marked with __END_AT = NULL.python
 import dlt
 
 dlt.apply_changes(
@@ -77,13 +72,13 @@ Use code with caution.
 
 3. Streaming Tables vs. Materialized Views
 
-• Streaming Tables (STREAMING TABLE): Managed by Spark Structured Streaming and structured state checkpointing. Built for append-only, high-volume data ingestion to guarantee exactly-once processing across incoming sequential micro-batches.
-• Materialized Views (MATERIALIZED VIEW): Cache pre-computed results on top of upstream transactional sources. The incremental engine processes only net-new changes during table refreshes, cutting down pipeline latency and compute overhead for data analytics and BI applications.
+• Streaming Tables (STREAMING TABLE): Powered by Spark Structured Streaming and state checkpoints. Designed for high-volume, append-only ingestion to guarantee exactly-once processing across incoming micro-batches.
+• Materialized Views (MATERIALIZED VIEW): Cache pre-computed query results over upstream tables. During refreshes, the incremental engine processes only net-new changes—lowering latency and compute costs for BI dashboards and analytics.
 
-Important Exam Considerations
+Key Exam Takeaways
 
-• Polyglot Pipeline Homogeneity Rule: Even though an SDP pipeline DAG can mix separate SQL and Python source files into one unified graph, individual file assets must stay entirely homogeneous. Trying to run Python commands within a SQL notebook (or vice versa) results in a compilation failure.
-• Unity Catalog Target Routing: Pipelines governed by Unity Catalog fully support explicit 3-tier namespace routing (catalog.schema.table). This allows developers to publish Bronze, Silver, and Gold data assets to isolated physical storage layers and separate access groups using a single pipeline configurations file.
-• Event Log Telemetry: Engine operational metrics, Catalyst DAG dependencies, cluster scaling details, and data validation logs are continuously written to an internal DLT Event Log. This Delta table can be queried directly using Spark SQL to inspect historical latency patterns, expectation drop rates, and error traces.
+• Single-Language Files Rule: While a single SDP pipeline can combine multiple SQL and Python notebooks into one unified DAG, each individual file must contain only one language. Mixing Python cells inside a SQL notebook (or vice versa) causes a compilation error.
+• Multi-Catalog Unity Catalog Routing: Unity Catalog pipelines support explicit 3-tier target paths (catalog.schema.table), letting you route Bronze, Silver, and Gold tables to different catalogs, storage locations, and permission groups from a single pipeline configuration.
+• Queryable DLT Event Log: Pipeline metrics, DAG dependencies, cluster scaling events, and expectation pass/drop counts are stored automatically in an internal DLT Event Log Delta table—which you can query directly with Spark SQL for auditing and troubleshooting.
 ← Back to Section 14: Lakeflow Declarative Pipelines Overview | Next Section: Section 16: Lakeflow Jobs & Workflow Orchestration →
-Would you like me to construct an interactive practice test on these three expectation policies and SCD behaviors, or should we deep-dive into how Streaming Tables maintain their checkpoints?
+Would you like to adjust the tone (e.g., even shorter or more technical), or paste another section README to rewrite?
