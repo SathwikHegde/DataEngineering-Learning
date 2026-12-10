@@ -74,32 +74,6 @@ OPTIMIZE production.silver.telecom_events ZORDER BY (device_id, event_date);
 ### 98. Liquid Clustering (4 min)
 
 * **Dynamic Layout Engine**: Liquid Clustering replaces static Hive partitioning layouts and `ZORDER` execution blocks. It decouples data layout from physical folder structures, dynamically organizing data on disk based on designated clustering keys without requiring full-table structural rewrites.
-* **Clustering Key Flexibility**: Clustering keys can be updated on the fly using `ALTER TABLE` commands without invalidating historical data blocks. Incremental writes automatically apply the new layout keys to newly written records, while background maintenance jobs incrementally reorganize older files.
-* **`CLUSTER BY AUTO` Integration**: Managed Unity Catalog tables can configure `CLUSTER BY AUTO`, allowing platform telemetry engines to analyze runtime query predicate patterns and automatically manage clustering keys and reorganization intervals without manual admin intervention.
+* **Clustering Key Flexibility**: Clustering keys can be updated on the fly using `ALTER TABLE` commands without invalidating historical data blocks. Incremental writes automatically apply the new layout keys to newly written records, while background maintenance job
 
-```sql
--- Modern Declarative Table Layout Pattern using Liquid Clustering
-CREATE OR REPLACE TABLE production.silver.telecom_events (
-    device_id STRING,
-    event_timestamp TIMESTAMP,
-    metric_value DOUBLE
-) CLUSTER BY (device_id);
-
-```
-
-### 99. Remove Unused Files — VACUUM (8 min)
-
-* **Physical Garbage Collection**: Scans the `_delta_log` to identify physical Parquet data files that have been tombstoned via `remove` actions and permanently purges them from cloud storage to reclaim storage capacity.
-* **Retention Safety Boundaries**: Defaults to a strict 7-day retention safety threshold (`vacuum.retentionDurationCheckEnabled = true`). This prevents the engine from deleting active physical files that may still be required by concurrent long-running queries or active Time Travel read operations.
-
----
-
-## Important Exam Considerations
-
-* **Z-Ordering and Liquid Clustering Mutually Exclude Each Other**: Running `OPTIMIZE ... ZORDER BY` on a table configured with `CLUSTER BY` triggers a runtime syntax exception. Liquid Clustering replaces `ZORDER` entirely.
-* **`VACUUM` Impact on Time Travel**: Running `VACUUM` with a zero retention threshold (`RETAIN 0 HOURS`) permanently deletes historical Parquet files from cloud storage. Executing subsequent Time Travel queries targeting snapshots older than the vacuum window throws a `FileNotFoundException`.
-* **Selection Criteria for Ingestion Patterns**: Use `COPY INTO` for simple, declarative, idempotent file-based batch loading from cloud paths. Use `MERGE INTO` when the incoming stream requires complex conditional matching, row-level updates, or Type-2 Slowly Changing Dimension (SCD) updates.
-
----
-
-[← Back to Section 12: Ingestion with Lakeflow Connect](https://www.google.com/search?q=./section12-readme.md) | [Next Section: Section 14: Lakeflow Declarative Pipelines (DLT) →](https://www.google.com/search?q=./section14-readme.md)
+rephrase
