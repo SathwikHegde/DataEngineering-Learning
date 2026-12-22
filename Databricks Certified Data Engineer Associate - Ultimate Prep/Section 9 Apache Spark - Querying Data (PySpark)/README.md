@@ -1,6 +1,8 @@
-Here is a rephrased version of your Section 9 curriculum overview, retaining all technical details, code blocks, and formatting while refreshing the wording for clarity and flow.
+Here is a fresh rephrasing of your Section 9 curriculum guide, maintaining all technical details, code snippets, tables, and formatting while refining the wording for clarity and precision:
+
 Section 9: Apache Spark — Programmatic Ingestion & DataFrame Architecture (PySpark)
-This module explores programmatic data ingestion, in-memory distributed processing, and lazy evaluation through the PySpark DataFrame API. High-level DataFrame operations are compiled by the Catalyst Optimizer and run on off-heap memory managed by Project Tungsten, achieving near-native JVM execution speeds.
+
+This section covers programmatic data loading, distributed in-memory processing, and lazy execution using the PySpark DataFrame API. High-level DataFrame queries are optimized by the Catalyst engine and executed on off-heap memory managed by Project Tungsten to deliver near-native JVM performance.
 Refer to image_66d9bb.png to view the complete lesson dependency diagram.
 
 Technical Overview
@@ -14,13 +16,13 @@ Curriculum Breakdown
 
 60. Core PySpark Engine Architecture (3 min)
 
-• Spark Connect Decoupled Architecture: Links your local notebook or IDE client to a remote Spark Driver over a lightweight gRPC layer, removing legacy Py4J inter-process communication overhead.
-• Lazy Evaluation: Divides DataFrame workflows into Transformations (which construct a logical execution plan without reading source files) and Actions (which trigger DAG compilation and execute tasks across workers).
-• Whole-Stage Code Generation (WSCG): Fuses query operators into compact, single-pass Java bytecode loops to maximize CPU and runtime efficiency.
+• Spark Connect Decoupled Architecture: Connects local notebooks or IDEs to a remote Spark Driver using a lightweight gRPC protocol, eliminating legacy Py4J inter-process communication overhead.
+• Lazy Evaluation: Separates DataFrame logic into Transformations (building a logical plan without touching source data) and Actions (triggering DAG compilation and distributed task execution across workers).
+• Whole-Stage Code Generation (WSCG): Merges multiple physical operators into streamlined, single-pass Java bytecode loops to maximize CPU efficiency.
 
 61. Explicit Schema Construction: Customer Data (17 min)
 
-• Eliminating Schema Inference Scans: Providing an explicit StructType schema bypasses costly metadata-scanning passes and shields downstream pipelines from unexpected upstream schema drift.
+• Bypassing Schema Inference Scans: Supplying an explicit StructType schema eliminates expensive metadata-scanning passes and protects downstream pipelines from unexpected upstream schema drift.
 python
 from pyspark.sql.types import StructType, StructField, StringType, IntegerType
 
@@ -38,32 +40,29 @@ Use code with caution.
 
 62. Semi-Structured Normalization: Orders Data (5 min)
 
-• Parsing Nested JSON: Using from_json() on raw JSON string columns decodes nested fields directly on the JVM heap, minimizing object serialization overhead and garbage collection pauses.
-• Flattening Arrays: Applying explode() unpacks multi-element arrays into individual rows, transforming nested records into flat relational structures (First Normal Form).
+• Parsing Nested JSON: Applying from_json() to raw JSON string columns decodes nested attributes directly on the JVM heap, reducing serialization overhead and garbage collection pauses.
+• Flattening Arrays: Calling explode() expands multi-element arrays into separate rows, converting nested structures into flat relational tables (First Normal Form).
 
 63. Unstructured Ingestion: Memberships Data (4 min)
 
-• Loading Raw Binary Files: The binaryFile reader ingests unstructured assets (such as PDFs or images) into executor memory as raw byte streams.
-• Standardized Metadata Schema: Binary datasets automatically load with a fixed four-column schema: path, modificationTime, length, and content.
+• Loading Raw Binary Files: The binaryFile data source reads unstructured assets (such as PDFs or images) into executor memory as raw byte streams.
+• Standardized Metadata Schema: Binary datasets automatically load with a fixed four-column structure: path, modificationTime, length, and content.
 
 64 & 65. Delimited Parsing Strategies: Addresses & Payments (13 min)
 
-• Managing Malformed Text & Quotes: Setting reader options such as sep and escape guarantees accurate parsing when CSV or TSV files include unescaped quotes or non-standard delimiters.
+• Handling Malformed Text & Quotes: Configuring reader options like sep and escape ensures reliable parsing when CSV or TSV files contain unescaped quotes or custom delimiters.
 
 Parsing Mode	Engine Behavior on Bad Rows	Pipeline & Data Impact
-PERMISSIVE
-	Populates malformed fields with NULL and stores the raw line inside a _corrupt_record column.	Keeps the job running while capturing invalid records for auditing or dead-letter routing.
-DROPMALFORMED
-	Discards corrupted rows automatically during ingestion.	Yields clean downstream tables, though invalid rows are dropped silently.
-FAILFAST
-	Raises an immediate runtime exception upon encountering the first bad row.	Halts execution immediately so corrupted data cannot pollute downstream stages.
+PERMISSIVE	Sets malformed fields to NULL and captures the raw input line in a _corrupt_record column.	Keeps the pipeline running while isolating invalid records for auditing or dead-letter routing.
+DROPMALFORMED	Automatically discards corrupted rows during the read operation.	Produces clean downstream tables, though invalid rows are dropped silently.
+FAILFAST	Throws an immediate runtime exception as soon as the first malformed row is detected.	Aborts execution immediately to prevent corrupted data from reaching downstream stages.
 
 64 & 65. Delimited Parsing Strategies: Addresses & Payments (13 min)Export to Sheets
 
 66. Parallel Ingestion: Corporate Refunds via JDBC (4 min)
 
-• Securing Credentials: Retrieves database usernames and passwords at runtime from Databricks Secret Scopes, keeping sensitive credentials out of source code and execution logs.
-• Multi-Threaded Database Reads: Configuring partition bounds instructs Spark to establish concurrent JDBC connections, splitting table scans across multiple worker tasks to boost read throughput.
+• Securing Credentials: Pulls database usernames and passwords dynamically from Databricks Secret Scopes, preventing sensitive credentials from appearing in source code or logs.
+• Multi-Threaded Database Reads: Setting partition boundaries directs Spark to open parallel JDBC connections, distributing table scans across multiple worker tasks to accelerate read throughput.
 python
 df_refunds = (spark.read
     .format("jdbc")
@@ -81,10 +80,10 @@ Use code with caution.
 
 Core Certification Exam Concepts
 
-• Narrow vs. Wide Transformations: Narrow transformations process records strictly within existing partitions without moving data across the network. Wide transformations trigger cluster-wide Exchange shuffles, establishing physical stage boundaries in the DAG.
-• Broadcast Hash Joins: Applying a broadcast() hint replicates a small dimension table (generally under 10 MB) across all executor nodes, substituting an expensive Sort-Merge Join with a fast Broadcast Hash Join.
-• Target Delta File Sizes: Well-tuned Delta Lake files should target between 100 MB and 1 GB to balance cloud object-store I/O efficiency with executor memory limits.
+• Narrow vs. Wide Transformations: Narrow transformations compute records strictly within existing partitions with no network data movement. Wide transformations force cluster-wide Exchange shuffles, creating physical stage boundaries in the DAG.
+• Broadcast Hash Joins: Using a broadcast() hint copies a small dimension table (typically under 10 MB) to every executor node, replacing a costly Sort-Merge Join with a fast Broadcast Hash Join.
+• Target Delta File Sizes: Properly compacted Delta Lake files should aim for 100 MB to 1 GB to balance cloud object-store I/O performance against executor memory constraints.
 ← Back to Section 8: Apache Spark — Transforming Data (SQL) | Next Section: Section 10: Advanced Transformations & Complex Data Structures →
 Would you like to:
-• Adjust the format or tone (such as an ultra-compact exam cheat sheet or flashcard style)
-• Paste Section 10 (or another README) to rephrase next
+• Convert this into an ultra-compact exam cheat sheet or flashcard Q&A format
+• Paste Section 10 (or another curriculum section) to rephrase next
