@@ -1,35 +1,40 @@
 Section 14: Lakeflow Declarative Pipelines (DLT) — Overview
-This guide introduces Delta Live Tables (DLT), the declarative pipeline engine within Databricks Lakeflow. It explains how teams move away from imperative, boilerplate-heavy scripts—where engineers manually configure streaming offsets, checkpoints, and retry loops—toward a declarative workflow. You simply define your destination tables and data quality expectations, while Databricks automatically manages compute scaling, builds the dependency graph (DAG), and tracks column-level lineage.
-Refer to image_628c04.png for the dependency graph and lesson order.
+
+This module introduces Delta Live Tables (DLT), the declarative data engineering framework inside Databricks Lakeflow. Instead of writing complex, boilerplate-heavy scripts that manually track streaming offsets, checkpoints, and retry logic, DLT lets you define what your target tables and data quality rules should look like. Databricks automatically handles infrastructure scaling, dependency graph (DAG) generation, and end-to-end column lineage behind the scenes.
+Refer to image_628c04.png for the visual dependency graph and lesson sequence.
 
 Section Overview
 
 • Total Duration: 20 minutes
-• Total Modules: 3
-• Core Topics: Declarative ETL design, automated DAG construction, stateful streaming, and writing DLT pipelines in SQL and Python.
+• Module Count: 3
+• Primary Focus: Declarative ETL design, automated DAG resolution, stateful streaming ingestion, and building DLT pipelines in SQL and Python.
 
 Curriculum Breakdown
 
 
-Module #	Title	Duration	Key Learning Goal
-100	Introduction to Delta Live Tables	8 min	Evaluate the cost efficiency and operational advantages of declarative pipelines over manual Spark Structured Streaming jobs.
-101	DLT Architecture	4 min	See how the Lakeflow compiler parses pipeline definitions to generate visual DAGs and auto-scale clusters.
-102	Programming with DLT	9 min	Write foundational data pipelines using ANSI SQL statements and Python DLT decorators.
+Module #	Title	Duration	Key Learning Objective
+100
+	Introduction to Delta Live Tables	8 min	Compare the operational simplicity and cost efficiency of declarative DLT pipelines against manual Spark Structured Streaming jobs.
+101
+	DLT Architecture	4 min	Understand how the Lakeflow compiler inspects pipeline code to construct visual execution DAGs and autoscale compute resources.
+102
+	Programming with DLT	9 min	Build foundational ingestion and transformation pipelines using declarative ANSI SQL and Python @dlt decorators.
 
+Curriculum BreakdownExport to Sheets
 
 Core Architectural Concepts
 
 
-1. Declarative vs. Imperative Execution
+1. Declarative vs. Imperative Pipelines
 
-Imperative streaming pipelines force you to manually wire up readers, triggers, and checkpoint directories (e.g., .readStream, .writeStream, and .option("checkpointLocation", path)). Lakeflow Declarative Pipelines eliminate that boilerplate. The engine inspects your pipeline files, resolves table dependencies automatically, and compiles an optimized execution DAG.
+Traditional imperative streaming workflows require you to manually configure stream readers, trigger intervals, and checkpoint paths (such as .readStream, .writeStream, and .option("checkpointLocation", path)). Lakeflow Declarative Pipelines abstract away this boilerplate. The DLT engine analyzes your pipeline definitions, automatically resolves table dependencies, and compiles an optimized execution DAG.
 
 2. Multi-Language Support (SQL & Python)
 
-DLT supports both declarative SQL and Python. You can mix separate SQL and Python files inside a single pipeline, though each individual file must stick to one language.
+DLT supports both declarative SQL and Python within the same pipeline. While you can combine separate SQL and Python notebooks or files inside a single DLT pipeline deployment, each individual file must use only one language.
 • SQL Example:
 sql
--- Create an incremental streaming table using Auto Loader directly in SQL
+-- Ingest data incrementally using Auto Loader in declarative SQL
 CREATE OR REFRESH STREAMING LIVE TABLE bronze_customers
 AS SELECT * FROM cloud_files("abfss://raw-zone@storageaccount.dfs.core.windows.net/customers", "json");
 Use code with caution.
@@ -37,7 +42,7 @@ Use code with caution.
 python
 import dlt
 
-# Register a managed pipeline table using the @dlt.table decorator
+# Define a managed streaming table using the @dlt.table decorator
 @dlt.table(name="bronze_customers")
 def bronze_customers():
     return (spark.readStream
@@ -46,18 +51,17 @@ def bronze_customers():
         .load("abfss://raw-zone@storageaccount.dfs.core.windows.net/customers"))
 Use code with caution.
 
-3. Table Types & State Behavior
+3. Table Types & State Management
 
-• Streaming Live Tables (STREAMING LIVE TABLE): Designed for incremental, append-only ingestion. DLT tracks offsets in the transaction log and processes only new records that arrived since the previous run.
-• Materialized Views / Live Tables (LIVE TABLE): Batch-oriented tables that recompute full aggregations, joins, and business logic whenever the pipeline runs.
+• Streaming Live Tables (STREAMING LIVE TABLE): Built for incremental, append-only data ingestion. DLT tracks state via the transaction log so only newly arrived records since the last update are processed.
+• Materialized Views / Live Tables (LIVE TABLE): Batch-style tables that recompute full aggregations, joins, and transformations whenever the pipeline executes.
 
 Key Exam Takeaways
 
-• No Interactive Notebook Execution: Exam questions regularly test how DLT pipelines are executed. You cannot run DLT cells interactively one-by-one on an all-purpose cluster—doing so throws a runtime error. DLT code must be attached to and triggered via a Lakeflow Pipeline deployment.
-• Data Quality Guardrails (Expectations): DLT validates records inline using three violation policies:
-	• ON VIOLATION ALLOW: Logs invalid rows to the pipeline event log while still writing them to the target table.
-	• ON VIOLATION DROP: Discards invalid rows silently before data is written to the target table.
-	• ON VIOLATION FAIL: Halts the pipeline run immediately upon encountering invalid data so bad records never propagate downstream.
-• Automated Column-Level Lineage: Referencing upstream datasets with LIVE.<table_name> lets the Lakeflow compiler capture and visualize end-to-end column-level lineage automatically without extra instrumentation.
+• No Interactive Notebook Execution: A common certification exam topic is how DLT code is run. You cannot execute DLT cells interactively one-by-one on an all-purpose cluster—doing so triggers a runtime error. All DLT code must be attached to and executed through a Lakeflow Pipeline job.
+• Data Quality Guardrails (Expectations): DLT enforces inline data quality checks using three violation handling modes:
+	• ON VIOLATION ALLOW: Records the invalid rows in the pipeline event log while still writing them to the target table.
+	• ON VIOLATION DROP: Silently filters out invalid rows before writing data to the destination table.
+	• ON VIOLATION FAIL: Immediately stops the pipeline run when invalid records are detected so corrupted data never reaches downstream tables.
+• Automated Column-Level Lineage: Referencing upstream pipeline datasets with the LIVE.<table_name> syntax enables the Lakeflow compiler to automatically map and display column-level lineage without extra configuration.
 ← Back to Section 13: Delta Lake Architecture & Internal Mechanics | Next Section: Section 15: Lakeflow Spark Declarative Pipelines Project →
-Would you like to adjust the format (such as an ultra-compact exam cheat sheet or bullet-only summary), or paste another section README to rephrase?
