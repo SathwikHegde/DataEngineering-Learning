@@ -1,55 +1,34 @@
-Section 23: Databricks Asset Bundles (DABs) — Technical & Architectural Guide
-This guide summarizes the Databricks Asset Bundles (DABs) curriculum, covering Infrastructure as Code (IaC) principles, local-to-remote deployment workflows, project schemas, and key exam rules.
+Databricks Asset Bundles (DABs) provide a declarative Infrastructure as Code (IaC) workflow for managing Databricks projects through version-controlled YAML files instead of manual UI setup.
 
-1. Core Architecture & DevOps Model
+1. Core Purpose & Managed Resources
 
-Databricks Asset Bundles (DABs) replace manual workspace UI configuration with a declarative Infrastructure as Code (IaC) approach. By storing pipeline definitions, cluster specs, and source code in version-controlled YAML files, DABs eliminate configuration drift and ensure consistent deployments across Development, Staging, and Production environments.
+DABs prevent configuration drift and keep deployments consistent across Development, Staging, and Production workspaces by packaging your infrastructure and code together:
+• Orchestration: Multi-task Lakeflow jobs and DAGs.
+• Compute & Pipelines: Delta Live Tables (DLT) / Lakeflow Declarative Pipelines and cluster specs.
+• Code Files: Notebooks, Python modules, SQL scripts, and workspace files.
 
-Managed Resources
+2. Project Layout & Root Manifest (databricks.yml)
 
-• Workflows & DAGs: Multi-task Lakeflow orchestration jobs.
-• Compute & Pipelines: Delta Live Tables (DLT) / Lakeflow Declarative Pipelines and cluster configurations.
-• Code Assets: Notebooks, Python modules, SQL scripts, and workspace files.
+When deployed, local source files and resource configs are uploaded to a hidden .bundle/ folder inside the target workspace. Everything is controlled from a central databricks.yml manifest containing three main sections:
+• Project Metadata: Defines the bundle name, global variables, and default execution parameters.
+• Target Environments: Maps logical stages (dev, staging, prod) to specific workspace URLs, auth profiles, environment variables, and cluster policies.
+• Resource Declarations: Specifies the exact workspace objects (Lakeflow Jobs, Declarative Pipelines, SQL alerts) to create or update.
 
-2. Project Structure & Configuration Schema
+3. Deployment Lifecycle & CLI Commands
 
-During deployment, local code and resource definitions are bundled together and uploaded to a hidden .bundle/ directory in the target workspace. All settings stem from a single root manifest.
+The Databricks CLI validates, bundles, and pushes local configurations to remote workspaces via Databricks REST APIs:
 
-The Root Manifest (databricks.yml)
+CLI Command	Primary Role	What It Does Under the Hood
+databricks bundle init	Scaffold	Creates a new project folder structure and starter databricks.yml from default or custom templates.
+databricks bundle validate	Pre-Flight Check	Checks local YAML syntax and validates resource definitions against Databricks REST API schemas before making changes.
+databricks bundle deploy	Provision / Sync	Uploads local code to .bundle/ and creates or updates remote jobs and pipelines to match your YAML state.
+databricks bundle run	Execute	Triggers a specific deployed job, task, or DLT pipeline on demand from your terminal or CI/CD runner.
 
-A standard DAB repository uses a consistent directory structure:
-Show Code
-Download diagram SVG
-• Project Metadata: Sets the bundle name, global variables, and default execution parameters.
-• Target Environments: Maps logical targets (dev, staging, prod) to workspace URLs, authentication profiles, environment variables, and cluster policies.
-• Resource Declarations: Defines workspace objects (such as Lakeflow Jobs, Declarative Pipelines, and SQL alerts) in structured YAML.
+3. Deployment Lifecycle & CLI CommandsExport to Sheets
 
-3. Local-to-Remote Deployment Workflow & CLI Commands
+4. Key Certification Exam Takeaways
 
-The Databricks CLI validates, packages, and deploys local YAML configurations to remote workspaces via Databricks REST APIs.
-text
-+---------------------+      validate      +-------------------------+      deploy      +-------------------------+
-
-| Local IDE / Runner  | -----------------> | Local Compiler & Schema | -----------------> |  Remote Workspace API   |
-| (databricks.yml)    |                    |   (Pre-Flight Check)    |                    |  (State Mutation / Run) |
-+---------------------+                    +-------------------------+                    +-------------------------+
-Use code with caution.
-• databricks bundle init
-	• Purpose: Scaffolds a new bundle project from scratch.
-	• How It Works: Generates the standard directory layout and starter databricks.yml manifest from default or custom templates.
-• databricks bundle validate
-	• Purpose: Runs pre-flight validation checks before deployment.
-	• How It Works: Verifies local YAML syntax and checks resource definitions against Databricks REST API schemas to catch errors early.
-• databricks bundle deploy
-	• Purpose: Provisions and updates workspace resources.
-	• How It Works: Syncs local code files to the remote workspace and creates or updates jobs and pipelines to match your YAML state.
-• databricks bundle run
-	• Purpose: Runs a deployed workflow on demand.
-	• How It Works: Triggers a specific job, task, or DLT pipeline in the target workspace from your CLI or CI/CD runner.
-
-4. Key Certification Exam Rules
-
-• YAML Overwrites Manual UI Edits: DABs enforce a strict single-source-of-truth model. Any manual changes made directly in the Databricks Workspace UI are overwritten on the next databricks bundle deploy to match your local YAML files.
-• Authentication Precedence: The Databricks CLI resolves credentials in order—reading profiles from ~/.databrickscfg, which can be overridden by environment variables (DATABRICKS_HOST and DATABRICKS_TOKEN). Your active profile must align with the target defined in databricks.yml.
-• CI/CD Automation Ready: DABs are built for automated CI/CD pipelines (GitHub Actions, GitLab CI/CD, Azure DevOps), enabling teams to automatically validate and deploy bundle updates on pull requests or branch merges.
-Would you like to adjust the format (such as an ultra-compact exam cheat sheet or bullet-only summary), or paste another section README to rephrase?
+• YAML Is the Single Source of Truth: Running databricks bundle deploy overwrites any manual edits made directly in the Databricks Workspace UI so the remote state strictly matches your YAML files.
+• Authentication Resolution Order: The CLI reads credentials from ~/.databrickscfg profiles by default, which can be overridden by environment variables (DATABRICKS_HOST and DATABRICKS_TOKEN). Your active credentials must match the target configured in databricks.yml.
+• Built for CI/CD: DABs integrate directly into automated pipelines (GitHub Actions, GitLab CI/CD, Azure DevOps) to validate pull requests and deploy updates automatically upon branch merges.
+Would you like to convert this into a quick-reference flashcard set, practice a few sample exam questions on DABs, or paste the next section to rephrase?
