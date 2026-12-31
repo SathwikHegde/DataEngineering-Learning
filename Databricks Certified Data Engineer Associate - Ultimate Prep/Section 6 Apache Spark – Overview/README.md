@@ -1,64 +1,41 @@
-Here is a rephrased and restructured version of Section 6, maintaining technical accuracy for your Databricks Certified Data Engineer Associate preparation.
+Section 6: Distributed Spark Architecture & Lakehouse Design
 
-Section 6: Spark Distributed Execution & Lakehouse Pipeline Topologies
+This module breaks down how production Lakehouse pipelines scale and stay secure. It covers how Apache Spark processes data across clusters, connects to cloud storage, and enforces centralized governance through Unity Catalog.
+Refer to your course portal for video lectures and lab schedules.
 
-This module explores the architectural foundations and data staging patterns behind production Lakehouse workloads. It demonstrates how Apache Spark's distributed engine integrates with cloud object storage while enforcing centralized access control and metadata governance via Unity Catalog.
-Check your course dashboard for the full video playlist and lab schedule.
+Module Overview
 
-Module Summary
+• Duration: 36 minutes (4 lessons)
+• Key Topics: Spark execution internals, Medallion data modeling, decoupled cloud storage, and Unity Catalog security.
 
-• Total Duration: 36 minutes
-• Lesson Count: 4 lessons
-• Primary Focus: Distributed Spark execution, Medallion data layering, decoupled cloud storage, and Unity Catalog governance.
-
-Lesson-by-Lesson Breakdown
+Lesson Breakdown
 
 
-31. Distributed ETL Mechanics & Execution Optimization (3 min)
+31. Distributed ETL & Query Optimization (3 min)
 
-• Driver-Executor Architecture: A central Driver node coordinates work by scheduling parallel tasks across distributed Worker (executor) nodes, utilizing cluster-wide memory and CPU cores.
-• End-to-End ETL Stages:
-	• Extract (Ingestion): Pulls batch files (JSON, Parquet, CSV, ORC), connects to external RDBMS systems over JDBC, and captures real-time events via Spark Structured Streaming.
-	• Transform (Processing): Constructs lazy-evaluated Directed Acyclic Graphs (DAGs) using the DataFrame API. The Catalyst Optimizer generates optimal physical execution plans, while Project Tungsten compiles operations into whole-stage Java bytecode to minimize JVM garbage collection bottlenecks.
-	• Load (Persistence): Writes ACID-compliant, columnar Delta Lake tables to cloud object storage for downstream consumption.
+• Cluster Topology: A central Driver node coordinates execution by assigning parallel tasks across Executor (worker) nodes, pooling cluster CPU and memory.
+• ETL Pipeline Flow:
+	• Extract: Reads batch files (JSON, Parquet, CSV, ORC), queries external databases via JDBC, and ingests live streams using Structured Streaming.
+	• Transform: Builds lazy-evaluated Directed Acyclic Graphs (DAGs) via the DataFrame API. The Catalyst Optimizer selects the best physical execution plan, while Project Tungsten compiles code into whole-stage Java bytecode to reduce JVM garbage collection overhead.
+	• Load: Persists data as ACID-compliant, columnar Delta Lake tables in cloud storage.
 
-32. Multi-Hop Medallion Data Design (5 min)
+32. Medallion Architecture Patterns (5 min)
 
-• Progressive Data Refinement: Organizes data pipelines into three distinct quality tiers:
-	1. Bronze (Raw Landing): Captures unparsed, append-only source payloads to maintain full historical auditability without rigid schema enforcement.
-	2. Silver (Cleansed & Enriched): Applies schema validation, casts data types, removes duplicates, handles nulls, and flattens complex nested structures into normalized tables.
-	3. Gold (Curated Business Aggregates): Delivers aggregated KPIs, star schemas, and fact/dimension models optimized for BI reporting and machine learning features.
+• Layered Data Quality: Pipelines refine data across three progressive stages:
+	1. Bronze (Raw): Ingests unmodified, append-only source data for complete auditability without strict schema checks.
+	2. Silver (Validated): Enforces schemas, casts data types, deduplicates records, handles nulls, and flattens nested fields into clean tables.
+	3. Gold (Business-Ready): Aggregates metrics into star schemas and dimensional models built for BI dashboards and ML workloads.
 
-33. Decoupled Cloud Storage & Service Authentication (11 min)
+33. Cloud Storage Decoupling & Authentication (11 min)
 
-• Compute-Storage Separation: Stores persistent files in scalable object storage (ADLS Gen2, AWS S3, or GCS), allowing compute clusters to scale up, scale down, or terminate independently without data loss.
-• Identity-Based Security: Uses OAuth 2.0 applications, Microsoft Entra ID Service Principals, or cloud IAM roles to authorize storage access—removing hardcoded keys or credentials from notebooks.
-• Cluster Storage Configurations: Passes filesystem drivers and authentication parameters into cluster-level Spark properties (for example, configuring spark.hadoop.fs.azure.account.auth.type alongside OAuth endpoints).
+• Compute-Storage Separation: Data lives permanently in cloud object storage (ADLS Gen2, AWS S3, or GCS), letting compute clusters resize or shut down independently without losing data.
+• Credential-Free Access: Replaces hardcoded keys in notebooks with OAuth 2.0 apps, Microsoft Entra ID Service Principals, or cloud IAM roles.
+• Spark Storage Properties: Injects filesystem drivers and authentication settings directly into cluster configurations (e.g., setting spark.hadoop.fs.azure.account.auth.type alongside OAuth endpoints).
 
-34. Enterprise Governance & Unity Catalog Integration (17 min)
+34. Unity Catalog Governance & Access Modes (17 min)
 
-• Metastore Assignment: Connects Databricks workspaces to a central Unity Catalog metastore to standardize permissions, capture automated data lineage, and manage external storage credentials.
-• Three-Tier Object Hierarchy: Addresses all governed assets using a uniform namespace: catalog.schema.table (also supporting views and non-tabular volumes).
-• Cluster Access Modes: Secures multi-tenant compute boundaries. To enforce Unity Catalog controls—such as row-level filtering, column masking, and lineage tracking—clusters must use Shared or Single User access modes (legacy "No Isolation Shared" clusters are blocked from Unity Catalog assets).
-
-Core Lakehouse Stack
-
-
-Layer / Tool	Architectural Function
-Apache Spark	Distributed in-memory processing engine that orchestrates and runs parallel tasks across worker nodes.
-Cloud Object Storage	Elastic, durable storage layer (ADLS Gen2, AWS S3, GCS) housing raw and processed data files.
-Unity Catalog	Unified governance plane controlling RBAC permissions, audit logging, and metadata across workspaces.
-Delta Lake	Open-source storage protocol adding ACID transactions (_delta_log), schema enforcement, and Time Travel over Parquet.
-
-Core Lakehouse StackExport to Sheets
-
-Pre-Lab Readiness Checklist
-
-Before launching the hands-on exercises, confirm these three environment requirements:
-1. Storage Access: Verify your service principal or IAM role holds read, write, and delete permissions on the target storage bucket/container.
-2. Metastore Link: Confirm your workspace is attached to an active Unity Catalog metastore.
-3. Secret Management: Store sensitive tokens and passwords inside Databricks Secret Scopes and retrieve them dynamically via dbutils.secrets.get() rather than hardcoding plain text.
-← Previous: Section 5: Introduction to Unity Catalog | Next: Section 7: Apache Spark — Querying Data (SQL) →
-If you'd like, let me know:
-• Your preferred study format (e.g., compact exam flashcards, bullet-only summary, or practice quiz questions)
-• If you have another section you want rewritten
+• Centralized Metastore: Links workspaces to a single Unity Catalog metastore to unify permissions, capture automated lineage, and manage external locations.
+• Three-Level Namespace: Organizes all governed objects under catalog.schema.table (including views and non-tabular volumes).
+• Cluster Access Modes: mode to access Unity Catalog assets and apply row/column security (legacy No Isolation Shared clusters are blocked).
+					Lakehouse Architecture Stack
+← Previous: Section 5: Introduction to Unity Catalog | Next: Section 7:
